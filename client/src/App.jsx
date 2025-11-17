@@ -1,97 +1,21 @@
-import {
-  AppBar,
-  Toolbar,
-  Typography,
-  Container,
-  IconButton,
-  Tooltip,
-} from "@mui/material";
-import { Link, Routes, Route, Outlet } from "react-router-dom";
+import React from "react";
+import { Routes, Route } from "react-router-dom";
+import Layout from "./Layout.jsx";
 import Home from "./Home.jsx";
 import About from "./About.jsx";
 import NotFound from "./NotFound.jsx";
-import styles from "./styles/App.module.css";
-import { AuthContext } from "./AuthProvider.jsx";
-import { ThemeContext } from "./ThemeContext.jsx";
-import { useContext } from "react";
-import { DarkMode, LightMode } from "@mui/icons-material";
+import IncidentForm from "./IncidentForm.jsx";
 
-function App() {
-  function Layout() {
-    const { isLogged, logout, login } = useContext(AuthContext);
-    const { mode, toggleTheme } = useContext(ThemeContext);
-
-    return (
-      <>
-        <AppBar position="fixed">
-          <Toolbar sx={{ justifyContent: "space-between", gap: 2 }}>
-            <Typography variant="h6" sx={{ fontWeight: "bold", minWidth: 120 }}>
-              Company Name
-            </Typography>
-
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", justifyContent: "flex-end", flex: 1 }}>
-              {isLogged ? (
-                <>
-                  <Link className={styles.link} to="/">
-                    Home
-                  </Link>
-                  <Link className={styles.link} to="/about">
-                    About
-                  </Link>
-                  <Link className={styles.link} to="/does-not-exist">
-                    404 Test
-                  </Link>
-                  <Link className={styles.link} onClick={logout}>
-                    Logout
-                  </Link>
-                </>
-              ) : (
-                <Link className={styles.link} onClick={login}>
-                  Login with ServiceNow
-                </Link>
-              )}
-
-              <Tooltip title={`Switch to ${mode === "light" ? "dark" : "light"} mode`} arrow>
-                <IconButton
-                  sx={{
-                    ml: 1,
-                    color: "inherit",
-                    padding: "0.5rem",
-                    transition: "all 0.3s ease",
-                    "&:hover": {
-                      backgroundColor: "rgba(255, 255, 255, 0.2)",
-                      transform: "rotate(20deg)",
-                    },
-                  }}
-                  onClick={toggleTheme}
-                >
-                  {mode === "light" ? (
-                    <DarkMode sx={{ fontSize: "1.5rem" }} />
-                  ) : (
-                    <LightMode sx={{ fontSize: "1.5rem", color: "#FFD700" }} />
-                  )}
-                </IconButton>
-              </Tooltip>
-            </div>
-          </Toolbar>
-        </AppBar>
-
-        <Container sx={{ mt: 10 }}>
-          <Outlet />
-        </Container>
-      </>
-    );
-  }
-
+export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
+        <Route path="/incident/new" element={<IncidentForm />} />
+        <Route path="/incident/edit/:id" element={<IncidentForm />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   );
 }
-
-export default App;

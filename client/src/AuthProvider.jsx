@@ -18,18 +18,20 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await axios.get("http://localhost:3001/auth/logout", {
-      withCredentials: true,
-    });
+    await axios.get("http://localhost:3001/auth/logout", { withCredentials: true });
     setIsLogged(false);
   }, []);
 
   const reload = useCallback(async () => {
     setChecking(true);
-    const r = await axios.get("http://localhost:3001/auth/status", {
-      withCredentials: true,
-    });
-    setIsLogged(Boolean(r.data.authenticated));
+    try {
+      const r = await axios.get("http://localhost:3001/auth/status", { withCredentials: true });
+      setIsLogged(Boolean(r.data.authenticated));
+    } catch {
+      setIsLogged(false);
+    } finally {
+      setChecking(false);
+    }
   }, []);
 
   useEffect(() => {

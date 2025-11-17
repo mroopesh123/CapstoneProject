@@ -1,3 +1,4 @@
+import React, { useContext, useEffect, useState } from "react";
 import {
   Stack,
   Typography,
@@ -6,89 +7,45 @@ import {
   CardContent,
   Grid,
   TextField,
+  Divider,
+  Container,
 } from "@mui/material";
-import { useContext, useEffect, useState } from "react";
-import { AuthContext } from "./AuthProvider";
+import { useNavigate } from "react-router-dom";
+import { AuthContext } from "./AuthProvider.jsx";
+import { IncidentsContext } from "./IncidentsContext.jsx";
 import axios from "axios";
-import styles from "./styles/Home.module.css";
 
 export default function Home() {
   const { isLogged } = useContext(AuthContext);
-  const [incidents, setIncidents] = useState([]);
-  const [formData, setFormData] = useState({
-    impact: "",
-    urgency: "",
-    short_description: "",
-  });
-  const [editing, setEditing] = useState(null); 
+  const { incidents, setIncidents } = useContext(IncidentsContext);
+  const navigate = useNavigate();
+  const [filter, setFilter] = useState("");
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    let canceled = false;
     async function fetchData() {
-      if (isLogged) {
-        try {
-          const incidentList = await axios.get(
-            "http://localhost:3001/api/incidents",
-            { withCredentials: true }
-          );
-          setIncidents(incidentList.data.result || []);
-        } catch (err) {
-          console.error("Failed to fetch incidents:", err);
-        }
+      if (!isLogged || incidents.length > 0) return;
+      setLoading(true);
+      try {
+        const res = await axios.get("http://localhost:3001/api/incidents", {
+          withCredentials: true,
+        });
+        if (!canceled) setIncidents(res.data.result || []);
+      } catch (err) {
+        console.error("Failed to fetch incidents:", err);
+      } finally {
+        if (!canceled) setLoading(false);
       }
     }
     fetchData();
-  }, [isLogged]);
-
- 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  // Insert or update incident
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      if (editing) {
-        // Update existing record
-        await axios.put(
-          `http://localhost:3001/api/incidents/${editing}`,
-          formData,
-          { withCredentials: true }
-        );
-        alert("Incident updated successfully!");
-        
-        // Update the incident in the local list immediately (don't fetch from server)
-        setIncidents((prev) =>
-          prev.map((inc) =>
-            inc.sys_id === editing ? { ...inc, ...formData } : inc
-          )
-        );
-      } else {
-        // Insert new record and get response with created incident
-        const response = await axios.post("http://localhost:3001/api/incidents", formData, {
-          withCredentials: true,
-        });
-        
-        // Add the newly created incident to the list immediately
-        if (response.data.result) {
-          setIncidents((prev) => [response.data.result, ...prev]);
-        }
-        
-        alert("Incident inserted successfully!");
-      }
-
-      // Reset form
-      setFormData({ impact: "", urgency: "", short_description: "" });
-      setEditing(null);
-    } catch (err) {
-      const errorMsg = err.response?.data?.error || err.message || "Failed to save incident";
-      console.error("Save failed:", errorMsg);
-      alert(`Error: ${errorMsg}`);
-    }
-  };
-
+    return () => {
+      canceled = true;
+    };
+  }, [isLogged, incidents.length, setIncidents]);
 
   const handleDelete = async (sys_id) => {
+    if (!window.confirm("Delete this incident?")) return;
     try {
       await axios.delete(`http://localhost:3001/api/incidents/${sys_id}`, {
         withCredentials: true,
@@ -101,95 +58,140 @@ export default function Home() {
     }
   };
 
-  
-  const handleEdit = (inc) => {
-    setFormData({
-      impact: inc.impact || "",
-      urgency: inc.urgency || "",
-      short_description: inc.short_description || "",
-    });
-    setEditing(inc.sys_id);
-  };
+  const filtered = incidents.filter((inc) =>
+    `${inc.number} ${inc.short_description} ${inc.priority} ${inc.state}`
+      .toLowerCase()
+      .includes(filter.toLowerCase())
+  );
+
+  if (!isLogged)
+    return (
+      <Typography variant="h6" align="center" sx={{ mt: 5 }}>
+        Please log in to view incidents
+      </Typography>
+    );
 
   return (
-    <>
-      {isLogged && (
-        <div className={styles.container}>
-          <Stack spacing={3}>
-          <Typography variant="h5">Incident Management</Typography>
+    <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+      <Stack spacing={3}>
+        {/* Header */}
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          justifyContent="space-between"
+          alignItems={{ xs: "flex-start", sm: "center" }}
+          sx={{
+            p: 2,
+            borderRadius: 2,
+            backgroundColor: "#1E3A8A", // dark blue
+            color: "white",
+          }}
+          spacing={{ xs: 2, sm: 0 }}
+        >
+          <Typography variant="h5" sx={{ fontWeight: "bold" }}>
+            Incident Management Dashboard
+          </Typography>
 
-         
-          <form onSubmit={handleSubmit}>
-            <Stack className={styles.formRow}>
-              <TextField
-                label="Impact"
-                name="impact"
-                value={formData.impact}
-                onChange={handleChange}
-                size="small"
-              />
-              <TextField
-                label="Urgency"
-                name="urgency"
-                value={formData.urgency}
-                onChange={handleChange}
-                size="small"
-              />
-              <TextField
-                label="Short Description"
-                name="short_description"
-                value={formData.short_description}
-                onChange={handleChange}
-                size="small"
-                className={styles.textFieldWide}
-              />
-              <Button type="submit" variant="contained" color="primary">
-                {editing ? "Update Incident" : "Insert Incident"}
-              </Button>
-            </Stack>
-          </form>
+          <Stack direction="row" spacing={1} sx={{ mt: { xs: 1, sm: 0 } }}>
+            <TextField
+              size="small"
+              placeholder="Search incidents..."
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              sx={{
+                backgroundColor: "white",
+                borderRadius: 1,
+                minWidth: 200,
+              }}
+            />
+            <Button
+              variant="contained"
+              sx={{ backgroundColor: "#F59E0B" }}
+              onClick={() => navigate("/incident/new")}
+            >
+              Create Incident
+            </Button>
+          </Stack>
+        </Stack>
 
-        
-          <Grid container spacing={3} justifyContent="center">
-            {incidents.map((inc) => (
-              <Grid key={inc.sys_id} item>
-                <Card className={styles.card}>
+        <Divider />
+
+        {/* Incidents Grid */}
+        {loading ? (
+          <Typography>Loading incidents...</Typography>
+        ) : (
+          <Grid container spacing={3}>
+            {filtered.length === 0 && (
+              <Grid item xs={12}>
+                <Typography>No incidents found.</Typography>
+              </Grid>
+            )}
+
+            {filtered.map((inc) => (
+              <Grid key={inc.sys_id} item xs={12} sm={6} md={4}>
+                <Card
+                  sx={{
+                    borderRadius: 2,
+                    boxShadow: "0 8px 20px rgba(0,0,0,0.12)",
+                    transition: "transform 0.2s ease, box-shadow 0.2s ease",
+                    "&:hover": {
+                      transform: "translateY(-5px)",
+                      boxShadow: "0 12px 30px rgba(0,0,0,0.18)",
+                    },
+                  }}
+                >
                   <CardContent>
-                    <Typography variant="h6">
-                      Incident #: {inc.number}
-                    </Typography>
-                    <Typography variant="body2">
-                      Description: {inc.short_description}
-                    </Typography>
-                    <Typography variant="body2">State: {inc.state}</Typography>
-                    <Typography variant="body2">
-                      Priority: {inc.priority}
-                    </Typography>
-                    <Stack direction="row" spacing={1} className={styles.cardActions}>
-                      <Button
-                        variant="contained"
-                        color="success"
-                        onClick={() => handleEdit(inc)}
+                    <Stack spacing={1}>
+                      <Typography
+                        variant="subtitle1"
+                        sx={{ fontWeight: "700", color: "#1E3A8A" }}
                       >
-                        Edit
-                      </Button>
-                      <Button
-                        variant="contained"
-                        color="error"
-                        onClick={() => handleDelete(inc.sys_id)}
+                        Incident #{inc.number}
+                      </Typography>
+
+                      <Typography
+                        variant="body2"
+                        sx={{ minHeight: 50, color: "#374151" }}
                       >
-                        Delete
-                      </Button>
+                        {inc.short_description || "—"}
+                      </Typography>
+
+                      <Stack direction="row" spacing={2} sx={{ mt: 1 }}>
+                        <Typography variant="caption">
+                          State: {inc.state || "N/A"}
+                        </Typography>
+                        <Typography variant="caption">
+                          Priority: {inc.priority || "N/A"}
+                        </Typography>
+                      </Stack>
+
+                      <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
+                        <Button
+                          variant="contained"
+                          size="small"
+                          sx={{ backgroundColor: "#2563EB" }}
+                          onClick={() =>
+                            navigate(`/incident/edit/${inc.sys_id}`)
+                          }
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          variant="outlined"
+                          color="error"
+                          size="small"
+                          onClick={() => handleDelete(inc.sys_id)}
+                        >
+                          Delete
+                        </Button>
+                      </Stack>
                     </Stack>
                   </CardContent>
                 </Card>
               </Grid>
             ))}
           </Grid>
-          </Stack>
-        </div>
-      )}
-      {!isLogged && <Typography>Please log in</Typography>}
-    </>
+        )}
+      </Stack>
+    </Container>
   );
 }

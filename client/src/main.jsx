@@ -1,30 +1,21 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import App from './App.jsx'
-import { ThemeProvider, CssBaseline } from '@mui/material'
-import { createTheme } from '@mui/material/styles'
-import { BrowserRouter } from 'react-router-dom'
-import { AuthProvider } from './AuthProvider.jsx'
-import ThemeProviderWrapper from "./ThemeContext.jsx";
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
+import App from "./App.jsx";
+import ThemeProviderWrapper from "./ThemeProviderWrapper.jsx";
+import { AuthProvider } from "./AuthProvider.jsx";
+import { IncidentsProvider } from "./IncidentsContext.jsx"; // ← import
 
-const theme = createTheme({
-  palette: {
-    mode:'light',
-    primary: { main: '#d24119ff'},
-    secondary: { main: '#ec6e48ff'}
-  }
-});
-
-
-
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-  <ThemeProviderWrapper>
+ReactDOM.createRoot(document.getElementById("root")).render(
+  <React.StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <ThemeProviderWrapper>
+          <IncidentsProvider>
+            <App />
+          </IncidentsProvider>
+        </ThemeProviderWrapper>
       </AuthProvider>
     </BrowserRouter>
-  </ThemeProviderWrapper>
-</StrictMode>
-)
+  </React.StrictMode>
+);

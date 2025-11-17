@@ -1,4 +1,4 @@
-.container {
+/* .container {
   padding: 2rem;
   max-width: 1100px;
   margin: 0 auto;
@@ -26,4 +26,30 @@
   margin-top: 0.5rem;
   display: flex;
   gap: 0.5rem;
+} */
+
+
+
+.container {
+  width: 100%;
+}
+
+.card {
+  background: #ffffff;
+}
+
+.formRow {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.textFieldWide {
+  min-width: 360px;
+}
+
+.cardActions {
+  margin-top: 8px;
 }
